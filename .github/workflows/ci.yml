@@ -11,17 +11,32 @@ permissions:
 jobs:
   policies:
     runs-on: ubuntu-latest
+    env:
+      CONFTEST_VERSION: 0.69.0
+      # From the release's checksums.txt: bump both together when moving to a new release.
+      CONFTEST_SHA256: 96fc2fbf11f0afde51256647127e6f00a64ce839a4d9a0a1aef2426c0e6f4b3f
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install conftest
         run: |
           set -euo pipefail
-          ver="$(curl -sSfL https://api.github.com/repos/open-policy-agent/conftest/releases/latest | grep -oP '"tag_name":\s*"v\K[^"]+')"
-          echo "Installing conftest ${ver}"
-          curl -sSfL "https://github.com/open-policy-agent/conftest/releases/download/v${ver}/conftest_${ver}_Linux_x86_64.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin conftest
+          archive="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/$archive"
+          echo "${CONFTEST_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/$archive" -C /usr/local/bin conftest
           conftest --version
+
+      # The naming rules are generated from standards/azure-naming.json, a snapshot of the published
+      # convention. Fails if policies/lib/naming_standard.rego differs from what the snapshot gives.
+      - name: Naming rules match the convention
+        run: |
+          python3 tools/generate_naming_rego.py
+          conftest fmt policies/lib/naming_standard.rego
+          git diff --exit-code -- policies/lib/naming_standard.rego
 
       - name: Check Rego formatting
         run: conftest fmt --check policies

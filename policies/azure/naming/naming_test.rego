@@ -1,0 +1,140 @@
+package libredevops.naming
+
+import data.lib.naming_standard as standard
+import rego.v1
+
+_bad := "Not_A Convention-Name!"
+
+_change(tf_type, after) := {
+	"address": sprintf("%s.this", [tf_type]),
+	"mode": "managed",
+	"type": tf_type,
+	"change": {"after": after},
+}
+
+_plan(tf_type, name) := {"resource_changes": [_change(tf_type, {"name": name})]}
+
+_azapi(arm_type, name) := {"resource_changes": [_change("azapi_resource", {"name": name, "type": arm_type})]}
+
+# One resource of every azurerm type in the convention, named by its argument.
+_every_type(name_for) := {"resource_changes": [rc |
+	some tf_type, ids in standard.azurerm_types
+	attribute := object.get(standard.name_attributes, tf_type, "name")
+	rc := _change(tf_type, {attribute: name_for[tf_type]})
+]}
+
+test_every_example_raises_no_warning if {
+	examples := {tf_type: standard.resources[ids[0]].example | some tf_type, ids in standard.azurerm_types}
+	count(warn) == 0 with input as _every_type(examples)
+}
+
+test_every_type_warns_on_a_bad_name if {
+	bad := {tf_type: _bad | some tf_type, _ in standard.azurerm_types}
+	count(warn) == count(standard.azurerm_types) with input as _every_type(bad)
+}
+
+test_storage_account if {
+	count(warn) == 0 with input as _plan("azurerm_storage_account", "saldouksprd001")
+	count(warn) == 0 with input as _plan("azurerm_storage_account", "saldouksprdmgt001")
+	count(warn) == 1 with input as _plan("azurerm_storage_account", "stldouksprd01")
+	count(warn) == 1 with input as _plan("azurerm_storage_account", "SALDOUKSPRD001")
+}
+
+test_resource_group_is_numbered_like_everything_else if {
+	count(warn) == 0 with input as _plan("azurerm_resource_group", "rg-ldo-uks-prd-001")
+	count(warn) == 0 with input as _plan("azurerm_resource_group", "rg-ldo-uks-prd-mgt-001")
+	count(warn) == 0 with input as _plan("azurerm_resource_group", "rg-ldo-uks-prd")
+	count(warn) == 1 with input as _plan("azurerm_resource_group", "rg-ldo-uks-live-001")
+}
+
+test_numbering_is_three_digits if {
+	count(warn) == 1 with input as _plan("azurerm_key_vault", "kv-ldo-uks-prd-01")
+	count(warn) == 1 with input as _plan("azurerm_key_vault", "kv-ldo-uks-prd-0001")
+}
+
+test_infix_is_letters if {
+	count(warn) == 1 with input as _plan("azurerm_key_vault", "kv-ld0-uks-prd-001")
+}
+
+test_length_is_checked if {
+	# dcra-${purpose} matches any purpose, but the name is 3-64 characters.
+	association := "azurerm_monitor_data_collection_rule_association"
+	count(warn) == 0 with input as _plan(association, "dcra-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	count(warn) == 1 with input as _plan(association, "dcra-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+}
+
+test_a_type_in_several_entries_accepts_any if {
+	count(warn) == 0 with input as _plan("azurerm_lb", "lbi-ldo-uks-prd-001")
+	count(warn) == 0 with input as _plan("azurerm_lb", "lbe-ldo-uks-prd-001")
+	count(warn) == 1 with input as _plan("azurerm_lb", "lb-ldo-uks-prd-001")
+}
+
+test_virtual_machine_purpose_is_an_approved_value if {
+	count(warn) == 0 with input as _plan("azurerm_windows_virtual_machine", "vm-app-ldo-uks-dev-002")
+	count(warn) == 0 with input as _plan("azurerm_linux_virtual_machine", "vm-dbs-ldo-uks-prd-001")
+	count(warn) == 1 with input as _plan("azurerm_windows_virtual_machine", "vm-wkr-ldo-uks-dev-002")
+}
+
+test_windows_scale_set_name_is_not_its_host_name if {
+	count(warn) == 0 with input as _plan("azurerm_windows_virtual_machine_scale_set", "vmssldouksprd001")
+}
+
+test_names_derived_from_another_resource if {
+	count(warn) == 0 with input as _plan("azurerm_managed_disk", "datadisk001-vm-app-ldo-uks-prd-001")
+	count(warn) == 0 with input as _plan("azurerm_managed_disk", "osdisk-vm-app-ldo-uks-prd-001")
+	count(warn) == 1 with input as _plan("azurerm_managed_disk", "datadisk01-vm-app-ldo-uks-prd-001")
+	count(warn) == 0 with input as _plan("azurerm_web_application_firewall_policy", "waf-agw-ldo-uks-prd-001")
+}
+
+test_the_mandated_endpoint_association_name if {
+	count(warn) == 0 with input as _plan("azurerm_monitor_data_collection_rule_association", "configurationAccessEndpoint")
+	count(warn) == 0 with input as _plan("azurerm_monitor_data_collection_rule_association", "dcra-linux-baseline")
+}
+
+test_name_from_another_argument if {
+	product := {"resource_changes": [_change("azurerm_api_management_product", {"product_id": "Bad Product"})]}
+	count(warn) == 1 with input as product
+	named := {"resource_changes": [_change("azurerm_api_management_product", {"product_id": "apipr-example-product"})]}
+	count(warn) == 0 with input as named
+}
+
+test_azapi_resource_by_arm_type if {
+	count(warn) == 0 with input as _azapi("Microsoft.CognitiveServices/accounts/projects@2025-09-01", "aifp-ldo-uks-prd-001")
+	count(warn) == 1 with input as _azapi("Microsoft.CognitiveServices/accounts/projects@2025-09-01", "badname")
+	count(warn) == 1 with input as _azapi("microsoft.cognitiveservices/ACCOUNTS/projects@2025-09-01", "badname")
+}
+
+test_azapi_resource_of_a_type_the_convention_lacks if {
+	count(warn) == 0 with input as _azapi("Microsoft.Example/widgets@2025-01-01", "badname")
+}
+
+test_a_type_the_convention_lacks if {
+	count(warn) == 0 with input as _plan("azurerm_example_widget", "badname")
+}
+
+test_name_unknown_at_plan_time if {
+	count(warn) == 0 with input as {"resource_changes": [_change("azurerm_storage_account", {})]}
+}
+
+test_a_deleted_resource if {
+	deleted := object.union(_change("azurerm_storage_account", null), {"change": {"actions": ["delete"], "after": null}})
+	count(warn) == 0 with input as {"resource_changes": [deleted]}
+}
+
+test_a_data_source if {
+	read := object.union(_change("azurerm_storage_account", {"name": "badname"}), {"mode": "data"})
+	count(warn) == 0 with input as {"resource_changes": [read]}
+}
+
+test_the_message_says_what_is_expected if {
+	warn == {concat("", [
+		`naming (info): azurerm_storage_account.this name "badname" does not follow the convention for `,
+		"Storage Account: sa${infix}${outfix}${suffix}${numbering}, 3-24 characters, for example saldouksprd001",
+	])} with input as _plan("azurerm_storage_account", "badname")
+}
+
+test_the_message_lists_every_rule_for_the_type if {
+	some message in warn with input as _plan("azurerm_lb", "badname")
+	contains(message, "Load Balancer (External): lbe-")
+	contains(message, "; or Load Balancer (Internal): lbi-")
+}

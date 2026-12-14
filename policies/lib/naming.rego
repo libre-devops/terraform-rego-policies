@@ -1,89 +1,64 @@
 # METADATA
 # title: Libre DevOps naming convention helpers
 # description: >-
-#   Shared building blocks for the Libre DevOps Azure naming convention
-#   (https://libredevops.org/docs/documents/azure-naming-convention). Per-resource policies import
-#   this library and call valid() with the resource's prefix slug and dash style, so the convention
-#   lives in one place and each resource file stays small.
+#   Checks names against the Libre DevOps Azure naming convention
+#   (https://libredevops.org/docs/documents/azure-naming-convention). The convention's rules come
+#   from lib.naming_standard, which is generated from the convention's published JSON, so nothing
+#   here restates them.
 package lib.naming
 
+import data.lib.naming_standard as standard
 import rego.v1
 
-# Approved environment stage codes (the suffix element).
-env_codes := {"poc", "mvp", "dev", "tst", "stg", "uat", "ppd", "prd"}
+# attribute(tf_type) is the argument that holds a type's name: name, unless the convention says
+# otherwise (an API Management product is named by product_id, for example).
+attribute(tf_type) := object.get(standard.name_attributes, tf_type, "name")
 
-# Regex fragments for the structured name parts (all lower case).
-#   infix:     2-4 char product/team code
-#   outfix:    2-3 char Azure region code (uks, euw, ...)
-#   optional:  short functional qualifier (mgt, sec, ...)
-#   numbering: zero-padded ordinal, three digits or more (001, 002, ... per current CAF guidance)
-infix_re := `[a-z0-9]{2,4}`
+# arm_type(rc) is the ARM type an azapi_resource creates, lower case and without its API version.
+arm_type(rc) := lower(split(rc.change.after.type, "@")[0])
 
-outfix_re := `[a-z]{2,3}`
+# rule_ids(rc) are the convention's rules for a resource change, as indexes into
+# standard.resources: by its azurerm type, or for an azapi_resource by the ARM type it creates. A
+# type the convention has no entry for has none, so is not checked.
+rule_ids(rc) := standard.azurerm_types[rc.type]
 
-optional_re := `[a-z]{2,4}`
+rule_ids(rc) := standard.arm_types[arm_type(rc)] if rc.type == "azapi_resource"
 
-numbering_re := `[0-9]{3,}`
-
-# Alternation of the approved environment codes, for example (poc|mvp|dev|...).
-env_re := sprintf("(%s)", [concat("|", [code | some code in env_codes])])
-
-# Dashed construct: ${prefix}-${infix}-${outfix}-${suffix}[-${optional}][-${numbering}].
-# Used by most resources. The prefix slug is passed without its trailing dash.
-dashed_re(prefix) := sprintf("^%s-%s-%s-%s(-%s)?(-%s)?$", [prefix, infix_re, outfix_re, env_re, optional_re, numbering_re])
-
-# No-dash construct: ${prefix}${infix}${outfix}${suffix}[${optional}][${numbering}].
-# Used by resources that prohibit hyphens (storage accounts, VMs, ...).
-nodash_re(prefix) := sprintf("^%s%s%s%s(%s)?(%s)?$", [prefix, infix_re, outfix_re, env_re, optional_re, numbering_re])
-
-# Subnet construct: snet-${purpose}-${parent vnet name}, for example
-# snet-app-vnet-ldo-uks-prd-01. The parent vnet name itself follows the dashed vnet convention.
-subnet_re := sprintf("^snet-[a-z0-9]+-vnet-%s-%s-%s(-%s)?$", [infix_re, outfix_re, env_re, numbering_re])
-
-# valid(name, prefix, style) is true when name fits the convention for the given dash style.
-valid(name, prefix, "dashed") if regex.match(dashed_re(prefix), name)
-
-valid(name, prefix, "nodash") if regex.match(nodash_re(prefix), name)
-
-valid(name, _, "subnet") if regex.match(subnet_re, name)
-
-# Purposed construct: ${prefix}-${purpose}-${infix}-${outfix}-${suffix}[-${numbering}], for
-# resources whose name leads with a functional purpose slug (for example a virtual machine:
-# vm-app-ldo-uks-prd-001). The OS computer name is the flattened no-dash form of the same parts.
-purposed_re(prefix) := sprintf("^%s-[a-z0-9]{2,10}-%s-%s-%s(-%s)?$", [prefix, infix_re, outfix_re, env_re, numbering_re])
-
-valid(name, prefix, "purposed") if regex.match(purposed_re(prefix), name)
-
-# Prefix-only construct: ${prefix}-${derived name}, for resources named after another resource rather
-# than the structured convention (for example a diagnostic setting: diag-<target resource name>).
-valid(name, prefix, "prefix") if regex.match(sprintf("^%s-.+$", [prefix]), name)
-
-# Human-readable expected form, used in warning messages.
-expected(prefix, "dashed") := sprintf("%s-<infix>-<outfix>-<suffix>[-<optional>][-<NNN>]", [prefix])
-
-expected(prefix, "nodash") := sprintf("%s<infix><outfix><suffix>[<optional>][<NNN>]", [prefix])
-
-expected(_, "subnet") := "snet-<purpose>-vnet-<infix>-<outfix>-<suffix>[-<NNN>]"
-
-expected(prefix, "purposed") := sprintf("%s-<purpose>-<infix>-<outfix>-<suffix>[-<NNN>]", [prefix])
-
-expected(prefix, "prefix") := sprintf("%s-<resource name>", [prefix])
-
-# offenders(changes, tf_type, prefix, style) returns {address, name} objects for managed resources
-# of tf_type whose name is known at plan time and does not satisfy the convention. Resources whose
-# name is unknown (computed) at plan time are skipped: there is nothing to check yet.
-offenders(changes, tf_type, prefix, style) := {obj |
-	some rc in changes
-	rc.mode == "managed"
-	rc.type == tf_type
-	name := rc.change.after.name
-	is_string(name)
-	not valid(name, prefix, style)
-	obj := {"address": rc.address, "name": name}
+# fits(name, rule) is true when a name matches a rule's pattern and length.
+fits(name, rule) if {
+	count(name) >= rule.min_length
+	count(name) <= rule.max_length
+	regex.match(rule.pattern, name)
 }
 
-# message(offender, prefix, style) is the standard informational warning text.
-message(offender, prefix, style) := sprintf(
-	"naming (info): %s name %q does not match %s",
-	[offender.address, offender.name, expected(prefix, style)],
+# fits_any(name, ids) is true when a name fits any of the rules: one azurerm type can create
+# several of the convention's resources (a Cosmos DB account of any API, for example).
+fits_any(name, ids) if {
+	some i in ids
+	fits(name, standard.resources[i])
+}
+
+# offenders(changes) returns {address, name, ids} objects for managed resources whose name is known
+# at plan time and does not follow the convention. A name unknown (computed) at plan time is
+# skipped: there is nothing to check yet.
+offenders(changes) := {obj |
+	some rc in changes
+	rc.mode == "managed"
+	ids := rule_ids(rc)
+	name := rc.change.after[attribute(rc.type)]
+	is_string(name)
+	not fits_any(name, ids)
+	obj := {"address": rc.address, "name": name, "ids": ids}
+}
+
+# describe(rule) is a rule in words, for warning messages.
+describe(rule) := sprintf(
+	"%s: %s, %d-%d characters, for example %s",
+	[rule.asset, rule.construct, rule.min_length, rule.max_length, rule.example],
+)
+
+# message(offender) is the standard informational warning text.
+message(offender) := sprintf(
+	"naming (info): %s name %q does not follow the convention for %s",
+	[offender.address, offender.name, concat("; or ", [describe(standard.resources[i]) | some i in offender.ids])],
 )

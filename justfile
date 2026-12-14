@@ -33,6 +33,21 @@ test:
 check plan="plan.json":
     conftest test '{{ plan }}' --policy policies --all-namespaces
 
+# Regenerate the naming rules (policies/lib/naming_standard.rego) from the convention's snapshot.
+naming:
+    python3 tools/generate_naming_rego.py
+    conftest fmt policies/lib/naming_standard.rego
+
+# Refresh the convention's snapshot from libredevops.org, then regenerate the naming rules.
+sync-naming:
+    Invoke-WebRequest -Uri 'https://libredevops.org/standards/azure-naming.json' -OutFile standards/azure-naming.json
+    just naming
+
+# Fail if the naming rules differ from what the convention's snapshot gives (as CI does).
+naming-check:
+    just naming
+    git diff --exit-code -- policies/lib/naming_standard.rego
+
 # --- Release management -------------------------------------------------------------------
 # Tags are plain semver (1.2.3). Pass a bare version like 1.2.3; the tag_prefix variable (empty
 # here) is applied automatically.

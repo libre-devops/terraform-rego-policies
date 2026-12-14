@@ -37,9 +37,10 @@ escalation path.
 
 ```
 policies/
-  lib/            shared helpers (naming construct, security predicates)
+  lib/            shared helpers (naming, security predicates, the Logic App standard), and
+                  naming_standard.rego, generated from the naming convention
   azure/
-    naming/       one policy per resource type, Libre DevOps naming convention
+    naming/       the Libre DevOps naming convention, for every resource type it lists
     security/     early-warning security checks
     logic_app/    Libre DevOps Logic App standard checks
 ```
@@ -49,15 +50,31 @@ own tree with the same naming/security split.
 
 ## The policies
 
-**Naming** (`libredevops.naming.*`): one small file per resource type, all driven by
-[`lib/naming.rego`](./policies/lib/naming.rego), which encodes the
-[Libre DevOps Azure naming convention](https://libredevops.org/docs/documents/azure-naming-convention/).
-Names that are unknown at plan time are skipped (there is nothing to check yet). Built per module as
-the module library is refactored, so the rego, the published convention, and the modules stay in
-lockstep. Most policies match `azurerm_*` resource types; where a Libre DevOps module manages a
-resource with azapi instead, the policy also matches the `azapi_resource` form by its ARM type (the
-AI Foundry project policy covers both `azurerm_cognitive_account_project` and
-`Microsoft.CognitiveServices/accounts/projects`).
+**Naming** (`libredevops.naming`): one policy that checks every resource type in the
+[Libre DevOps Azure naming convention](https://libredevops.org/docs/documents/azure-naming-convention/)
+(over 350 azurerm types), and an `azapi_resource` by the ARM type it creates. The rules are not
+written by hand: the convention is published as JSON at
+[`libredevops.org/standards/azure-naming.json`](https://libredevops.org/standards/azure-naming.json),
+with the anchored pattern, length range and azurerm types of each resource, and
+[`tools/generate_naming_rego.py`](./tools/generate_naming_rego.py) writes it into
+[`lib/naming_standard.rego`](./policies/lib/naming_standard.rego) from a snapshot in
+[`standards/`](./standards). CI fails if the two differ, so the policy cannot drift from the
+convention.
+
+- A name must match its resource's pattern (a 2-4 letter infix, a 2-3 letter region code, an
+  approved environment stage, an optional short qualifier and an optional three-digit number) and
+  its length range.
+- Where one azurerm type creates several of the convention's resources (an internal or external load
+  balancer, a Cosmos DB account of any API, a Cognitive Services account of any kind), a name that
+  follows any of them passes, and the warning lists them all.
+- A name unknown at plan time is skipped (there is nothing to check yet), as is a resource type the
+  convention has no entry for.
+
+To change a rule, change the convention in the website's repository
+([`components/azure-naming-data.ts`](https://github.com/libre-devops/libredevops-dot-org/blob/main/components/azure-naming-data.ts)),
+then, once it is published, run `just sync-naming` here and commit the snapshot with the
+regenerated rules. The same JSON generates the terraform-compliance naming features in
+[terraform-policy-as-code-azure](https://github.com/libre-devops/terraform-policy-as-code-azure).
 
 **Security** (`libredevops.security.*`): early-detection warnings for the obvious flaws, checked
 where the plan actually shows them:
@@ -117,10 +134,13 @@ Warnings never fail a build by default. Two escalation paths:
 ## Developing
 
 Run `just` to list recipes: `just fmt` / `just fmt-check` (Rego formatting), `just test` (the
-hermetic unit tests; no cloud or real plan needed), and `just check plan.json` (evaluate against a
-real plan JSON). CI runs formatting, the unit tests, and a smoke test of the full policy set against
-[`test/fixtures/plan.json`](./test/fixtures/plan.json), so a syntax error or evaluation failure can
-never reach a consumer build.
+hermetic unit tests; no cloud or real plan needed), `just check plan.json` (evaluate against a
+real plan JSON), and `just naming` / `just sync-naming` / `just naming-check` (regenerate the naming
+rules from the snapshot, refresh the snapshot first, or fail if they differ). CI checks the naming
+rules match the snapshot, then runs formatting, the unit tests, and a smoke test of the full policy
+set against [`test/fixtures/plan.json`](./test/fixtures/plan.json), so a syntax error or
+evaluation failure can never reach a consumer build. The naming generator needs Python 3.9 or
+later and nothing else.
 
 Releases are by tag (`just increment-release [patch|minor|major]`); the action tracks `main` by
 default so new policies apply automatically, and consumers wanting stability pin a tag.
