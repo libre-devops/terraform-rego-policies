@@ -107,13 +107,7 @@ start(rule) := split(rule.construct, "${")[0]
 
 no_stage := "names no stage (poc, mvp, dev, tst, stg, uat, ppd or prd)"
 
-# groups(offenders) puts together the names that are wrong in the same way: {words: names}.
-groups(offenders) := {words: names |
-	some offender in offenders
-	words := complaint(offender)
-	names := sort([shown(other) | some other in offenders; complaint(other) == words])
-}
-
+# complaint(offender) is what is wrong with a name, in the same words for every resource it is true of.
 complaint(offender) := no_stage if {
 	reason(offender.name, closest(offender)) == no_stage
 } else := sprintf("%s name %s, such as %s", [rule.asset, reason(offender.name, rule), rule.example]) if {
