@@ -44,6 +44,11 @@ jobs:
       - name: Run policy unit tests
         run: conftest verify --policy policies
 
+      # Real plans from azurerm 4 and 5, azapi and msgraph: each policy warns where it should and
+      # nowhere else.
+      - name: Compare the warnings on real plans with the expected ones
+        run: python3 tools/check_plans.py
+
       # Smoke test: the whole policy set evaluates a representative plan JSON end to end. Warnings
       # are expected (the fixture deliberately violates several policies); the step fails only on
       # evaluation errors or deny results, so builds never break on informational findings.

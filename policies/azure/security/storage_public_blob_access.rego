@@ -6,18 +6,18 @@
 #   it does not fail the build.
 package libredevops.security.storage_public_blob_access
 
-import data.lib.security
+import data.lib.plan
 import rego.v1
 
 warn contains msg if {
-	some rc in security.managed(input.resource_changes, "azurerm_storage_account")
-	rc.change.after.allow_nested_items_to_be_public == true
-	msg := sprintf("security (info): %s permits public blob containers; set allow_nested_items_to_be_public = false", [rc.address])
+	some resource in plan.resources({"azurerm_storage_account"})
+	resource.after.allow_nested_items_to_be_public == true
+	msg := sprintf("security (info): %s permits public blob containers; set allow_nested_items_to_be_public = false", [resource.address])
 }
 
 warn contains msg if {
-	some rc in security.managed(input.resource_changes, "azurerm_storage_container")
-	is_string(rc.change.after.container_access_type)
-	rc.change.after.container_access_type != "private"
-	msg := sprintf("security (info): %s grants anonymous %q access; container_access_type should be private", [rc.address, rc.change.after.container_access_type])
+	some resource in plan.resources({"azurerm_storage_container"})
+	is_string(resource.after.container_access_type)
+	resource.after.container_access_type != "private"
+	msg := sprintf("security (info): %s grants anonymous %q access; container_access_type should be private", [resource.address, resource.after.container_access_type])
 }

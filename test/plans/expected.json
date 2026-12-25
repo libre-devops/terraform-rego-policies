@@ -1,0 +1,592 @@
+{
+  "azapi": {
+    "azapi_resource.alert_rule": [
+      "scheduled_rule_hygiene"
+    ],
+    "azapi_resource.appi": [
+      "application_insights_local_auth"
+    ],
+    "azapi_resource.automation_rule": [
+      "automation_rule_expiration"
+    ],
+    "azapi_resource.consumption": [
+      "action_retry_policy",
+      "managed_identity",
+      "no_hardcoded_connection_id",
+      "required_tags"
+    ],
+    "azapi_resource.container": [
+      "storage_public_blob_access"
+    ],
+    "azapi_resource.nsg": [
+      "network_security_rule_any_any"
+    ],
+    "azapi_resource.role": [
+      "role_assignment_broad_privilege"
+    ],
+    "azapi_resource.standard": [
+      "managed_identity",
+      "required_tags"
+    ],
+    "azapi_resource.storage": [
+      "storage_account_insecure_transport",
+      "storage_public_blob_access"
+    ],
+    "azapi_resource.vault": [
+      "key_vault_purge_protection_disabled",
+      "key_vault_rbac_disabled"
+    ]
+  },
+  "azurerm4_application_insights": {
+    "azurerm_application_insights.old_disabled_false": [
+      "application_insights_local_auth"
+    ],
+    "azurerm_application_insights.omitted": [
+      "application_insights_local_auth"
+    ],
+    "azurerm_application_insights.on": [
+      "application_insights_local_auth"
+    ]
+  },
+  "azurerm4_key_vault": {
+    "azurerm_key_vault.old_false": [
+      "key_vault_rbac_disabled"
+    ],
+    "azurerm_key_vault.purge_false": [
+      "key_vault_purge_protection_disabled"
+    ],
+    "azurerm_key_vault.purge_omitted": [
+      "key_vault_purge_protection_disabled"
+    ],
+    "azurerm_key_vault.rbac_false": [
+      "key_vault_rbac_disabled"
+    ],
+    "azurerm_key_vault.rbac_omitted": [
+      "key_vault_rbac_disabled"
+    ]
+  },
+  "azurerm4_logic_apps": {
+    "azurerm_logic_app_action_custom.hardcoded": [
+      "no_hardcoded_connection_id"
+    ],
+    "azurerm_logic_app_action_custom.hardcoded_lower": [
+      "no_hardcoded_connection_id"
+    ],
+    "azurerm_logic_app_action_custom.http_bare": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.retry_null": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.scope_two_http": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.standard_page_sample": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.webhook": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_http.typed": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_standard.bare": [
+      "managed_identity",
+      "required_tags"
+    ],
+    "azurerm_logic_app_standard.good": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_trigger_custom.poll": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_workflow.capital_tags": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.dynamic_identity": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.empty_tags": [
+      "managed_identity",
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.naming_page_tags": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.no_tags_no_identity": [
+      "managed_identity",
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.null_tag_value": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.system": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.unknown_identity": [
+      "required_tags"
+    ]
+  },
+  "azurerm4_names": {
+    "azurerm_management_group.platform": [
+      "naming"
+    ],
+    "azurerm_private_dns_zone.z10": [
+      "naming"
+    ],
+    "azurerm_storage_account.unknown_name": [
+      "storage_public_blob_access"
+    ],
+    "azurerm_user_assigned_identity.from_logic_app_standard_page": [
+      "naming"
+    ]
+  },
+  "azurerm4_network_security": {
+    "azurerm_network_security_group.each[\"nsg-ldo-uks-prd-002\"]": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_group.each[\"nsg-ldo-uks-prd-003\"]": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_group.inline": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.any_word": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.azurecloud": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.azurecloud_region": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.half_high": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.half_low": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.half_public": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.halves": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.high_only": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.internet_lower": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ipv4_any": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ipv6_any": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ipv6_any_long": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.plural_any": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.plural_ipv6": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ports_0_65535": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.ports_1_65535": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.ports_nearly": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ports_nearly_all_plural": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ports_split": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.quarter": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.star_all": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.star_proto": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.to_asg": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.to_private": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.udp_3389": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.winrm": [
+      "network_security_rule_management_ports"
+    ]
+  },
+  "azurerm4_role_assignments": {
+    "azurerm_pim_active_role_assignment.owner_sub": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_pim_eligible_role_assignment.owner_sub": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_lower": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_mg": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_mg_lower": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_root": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub_condition": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub_scoped_id": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub_trailing": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.rbac_mg_id": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.rbac_sub_condition": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.uaa_root_id": [
+      "role_assignment_broad_privilege"
+    ]
+  },
+  "azurerm4_sentinel": {
+    "azurerm_sentinel_alert_rule_scheduled.nothing": [
+      "scheduled_rule_hygiene"
+    ],
+    "azurerm_sentinel_alert_rule_scheduled.sentinel_entity": [
+      "scheduled_rule_hygiene"
+    ],
+    "azurerm_sentinel_automation_rule.forever": [
+      "automation_rule_expiration"
+    ]
+  },
+  "azurerm4_storage": {
+    "azurerm_storage_account.http": [
+      "storage_account_insecure_transport",
+      "storage_public_blob_access"
+    ],
+    "azurerm_storage_account.nested_true": [
+      "storage_public_blob_access"
+    ],
+    "azurerm_storage_account.omitted": [
+      "storage_public_blob_access"
+    ],
+    "azurerm_storage_container.blob": [
+      "storage_public_blob_access"
+    ],
+    "azurerm_storage_container.container": [
+      "storage_public_blob_access"
+    ]
+  },
+  "azurerm4_storage_old_tls": {
+    "azurerm_storage_account.tls10": [
+      "storage_account_insecure_transport",
+      "storage_public_blob_access"
+    ],
+    "azurerm_storage_account.tls11": [
+      "storage_account_insecure_transport",
+      "storage_public_blob_access"
+    ]
+  },
+  "azurerm5_application_insights": {
+    "azurerm_application_insights.omitted": [
+      "application_insights_local_auth"
+    ],
+    "azurerm_application_insights.on": [
+      "application_insights_local_auth"
+    ]
+  },
+  "azurerm5_key_vault": {
+    "azurerm_key_vault.purge_false": [
+      "key_vault_purge_protection_disabled"
+    ],
+    "azurerm_key_vault.purge_omitted": [
+      "key_vault_purge_protection_disabled"
+    ],
+    "azurerm_key_vault.rbac_false": [
+      "key_vault_rbac_disabled"
+    ]
+  },
+  "azurerm5_logic_apps": {
+    "azurerm_logic_app_action_custom.hardcoded": [
+      "no_hardcoded_connection_id"
+    ],
+    "azurerm_logic_app_action_custom.hardcoded_lower": [
+      "no_hardcoded_connection_id"
+    ],
+    "azurerm_logic_app_action_custom.http_bare": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.retry_null": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.scope_two_http": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.standard_page_sample": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_custom.webhook": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_action_http.typed": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_standard.bare": [
+      "managed_identity",
+      "required_tags"
+    ],
+    "azurerm_logic_app_standard.good": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_trigger_custom.poll": [
+      "action_retry_policy"
+    ],
+    "azurerm_logic_app_workflow.capital_tags": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.dynamic_identity": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.empty_tags": [
+      "managed_identity",
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.naming_page_tags": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.no_tags_no_identity": [
+      "managed_identity",
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.null_tag_value": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.system": [
+      "required_tags"
+    ],
+    "azurerm_logic_app_workflow.unknown_identity": [
+      "required_tags"
+    ]
+  },
+  "azurerm5_names": {
+    "azurerm_management_group.platform": [
+      "naming"
+    ],
+    "azurerm_private_dns_zone.z10": [
+      "naming"
+    ],
+    "azurerm_user_assigned_identity.from_logic_app_standard_page": [
+      "naming"
+    ]
+  },
+  "azurerm5_network_security": {
+    "azurerm_network_security_group.each[\"nsg-ldo-uks-prd-002\"]": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_group.each[\"nsg-ldo-uks-prd-003\"]": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_group.inline": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.any_word": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.azurecloud": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.azurecloud_region": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.half_high": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.half_low": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.half_public": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.halves": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.high_only": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.internet_lower": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ipv4_any": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ipv6_any": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ipv6_any_long": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.plural_any": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.plural_ipv6": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ports_0_65535": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.ports_1_65535": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.ports_nearly": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ports_nearly_all_plural": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.ports_split": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.quarter": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.star_all": [
+      "network_security_rule_any_any"
+    ],
+    "azurerm_network_security_rule.star_proto": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.to_asg": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.to_private": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.udp_3389": [
+      "network_security_rule_management_ports"
+    ],
+    "azurerm_network_security_rule.winrm": [
+      "network_security_rule_management_ports"
+    ]
+  },
+  "azurerm5_role_assignments": {
+    "azurerm_pim_active_role_assignment.owner_sub": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_pim_eligible_role_assignment.owner_sub": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_lower": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_mg": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_mg_lower": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_root": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub_condition": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub_scoped_id": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.owner_sub_trailing": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.rbac_mg_id": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.rbac_sub_condition": [
+      "role_assignment_broad_privilege"
+    ],
+    "azurerm_role_assignment.uaa_root_id": [
+      "role_assignment_broad_privilege"
+    ]
+  },
+  "azurerm5_sentinel": {
+    "azurerm_sentinel_alert_rule_scheduled.nothing": [
+      "scheduled_rule_hygiene"
+    ],
+    "azurerm_sentinel_alert_rule_scheduled.sentinel_entity": [
+      "scheduled_rule_hygiene"
+    ],
+    "azurerm_sentinel_automation_rule.forever": [
+      "automation_rule_expiration"
+    ]
+  },
+  "azurerm5_storage": {
+    "azurerm_storage_account.http": [
+      "storage_account_insecure_transport"
+    ],
+    "azurerm_storage_account.nested_true": [
+      "storage_public_blob_access"
+    ],
+    "azurerm_storage_container.blob": [
+      "storage_public_blob_access"
+    ],
+    "azurerm_storage_container.container": [
+      "storage_public_blob_access"
+    ]
+  },
+  "detection_rules": {
+    "msgraph_resource.JOIN_upper": [
+      "detection_rule_prefer_nrt"
+    ],
+    "msgraph_resource.custom_frequency_PT5M": [
+      "detection_rule_prefer_nrt"
+    ],
+    "msgraph_resource.ok_supported": [
+      "detection_rule_prefer_nrt"
+    ],
+    "msgraph_resource.url_in_string_eligible": [
+      "detection_rule_prefer_nrt"
+    ],
+    "msgraph_resource.word_union_in_string_eligible": [
+      "detection_rule_prefer_nrt"
+    ]
+  },
+  "existing_resources": {
+    "azurerm_key_vault.new_address": [
+      "key_vault_rbac_disabled"
+    ],
+    "azurerm_key_vault.replaced": [
+      "key_vault_rbac_disabled",
+      "naming"
+    ],
+    "azurerm_key_vault.unchanged": [
+      "key_vault_rbac_disabled"
+    ],
+    "azurerm_key_vault.updated": [
+      "key_vault_rbac_disabled"
+    ]
+  }
+}

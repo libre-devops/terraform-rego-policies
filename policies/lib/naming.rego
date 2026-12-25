@@ -22,7 +22,22 @@ arm_type(rc) := lower(split(rc.change.after.type, "@")[0])
 # type the convention has no entry for has none, so is not checked.
 rule_ids(rc) := standard.azurerm_types[rc.type]
 
-rule_ids(rc) := standard.arm_types[arm_type(rc)] if rc.type == "azapi_resource"
+rule_ids(rc) := standard.arm_types[arm_type(rc)] if {
+	rc.type == "azapi_resource"
+	arm_type(rc) != "microsoft.web/sites"
+}
+
+# One ARM type makes web apps, function apps and logic apps. Its kind tells them apart.
+rule_ids(rc) := standard.azurerm_types[site(lower(object.get(rc.change.after, ["body", "kind"], "")))] if {
+	rc.type == "azapi_resource"
+	arm_type(rc) == "microsoft.web/sites"
+}
+
+site(kind) := "azurerm_logic_app_standard" if {
+	contains(kind, "workflowapp")
+} else := "azurerm_linux_function_app" if {
+	contains(kind, "functionapp")
+} else := "azurerm_linux_web_app"
 
 # fits(name, rule) is true when a name matches a rule's pattern and length.
 fits(name, rule) if {
@@ -38,27 +53,80 @@ fits_any(name, ids) if {
 	fits(name, standard.resources[i])
 }
 
-# offenders(changes) returns {address, name, ids} objects for managed resources whose name is known
-# at plan time and does not follow the convention. A name unknown (computed) at plan time is
-# skipped: there is nothing to check yet.
+# Azure looks for these resources by a name it chose itself, so the convention has no say in them.
+prescribed := {
+	"azurerm_private_dns_zone": `(^|\.)privatelink[.-]|\.appserviceenvironment\.(net|us)$`,
+	"azurerm_subnet": `^(AzureBastionSubnet|AzureFirewallSubnet|AzureFirewallManagementSubnet|GatewaySubnet|RouteServerSubnet)$`,
+	"azurerm_network_watcher": `^NetworkWatcher_[a-z0-9]+$`,
+	"azurerm_resource_group": `^NetworkWatcherRG$`,
+}
+
+arm_prescribed := {
+	"microsoft.network/privatednszones": "azurerm_private_dns_zone",
+	"microsoft.network/virtualnetworks/subnets": "azurerm_subnet",
+	"microsoft.network/networkwatchers": "azurerm_network_watcher",
+	"microsoft.resources/resourcegroups": "azurerm_resource_group",
+}
+
+is_prescribed(rc, name) if regex.match(prescribed[rc.type], name)
+
+is_prescribed(rc, name) if {
+	rc.type == "azapi_resource"
+	regex.match(prescribed[arm_prescribed[arm_type(rc)]], name)
+}
+
+# offenders(changes) returns {address, name, ids} for resources this plan creates whose name is known
+# and does not follow the convention. A resource that already exists cannot take another name without
+# being replaced, so it is left alone.
 offenders(changes) := {obj |
 	some rc in changes
 	rc.mode == "managed"
+	"create" in rc.change.actions
 	ids := rule_ids(rc)
 	name := rc.change.after[attribute(rc.type)]
 	is_string(name)
+	not is_prescribed(rc, name)
 	not fits_any(name, ids)
 	obj := {"address": rc.address, "name": name, "ids": ids}
 }
 
-# describe(rule) is a rule in words, for warning messages.
-describe(rule) := sprintf(
-	"%s: %s, %d-%d characters, for example %s",
-	[rule.asset, rule.construct, rule.min_length, rule.max_length, rule.example],
-)
+stages := `(?:poc|mvp|dev|tst|stg|uat|ppd|prd)`
 
-# message(offender) is the standard informational warning text.
-message(offender) := sprintf(
-	"naming (info): %s name %q does not follow the convention for %s",
-	[offender.address, offender.name, concat("; or ", [describe(standard.resources[i]) | some i in offender.ids])],
-)
+# reason(name, rule) is what is wrong with a name, in a few words.
+reason(name, rule) := sprintf("is %d characters long; Azure allows %d to %d", [count(name), rule.min_length, rule.max_length]) if {
+	regex.match(rule.pattern, name)
+} else := sprintf("does not start with %s", [start(rule)]) if {
+	not startswith(name, start(rule))
+} else := no_stage if {
+	contains(rule.construct, "${suffix}")
+	not regex.match(stages, name)
+} else := "does not follow the convention"
+
+# start(rule) is what every name of the kind begins with.
+start(rule) := split(rule.construct, "${")[0]
+
+no_stage := "names no stage (poc, mvp, dev, tst, stg, uat, ppd or prd)"
+
+# groups(offenders) puts together the names that are wrong in the same way: {words: names}.
+groups(offenders) := {words: names |
+	some offender in offenders
+	words := complaint(offender)
+	names := sort([shown(other) | some other in offenders; complaint(other) == words])
+}
+
+complaint(offender) := no_stage if {
+	reason(offender.name, closest(offender)) == no_stage
+} else := sprintf("%s name %s, such as %s", [rule.asset, reason(offender.name, rule), rule.example]) if {
+	rule := closest(offender)
+}
+
+# closest(offender) is the rule whose beginning the name has, or else the first of its rules.
+closest(offender) := array.concat(
+	[standard.resources[i] | some i in offender.ids; startswith(offender.name, start(standard.resources[i]))],
+	[standard.resources[offender.ids[0]]],
+)[0]
+
+# shown(offender) is the address, with the name when the address does not have it in it.
+shown(offender) := offender.address if contains(offender.address, offender.name)
+
+shown(offender) := sprintf("%s (%s)", [offender.address, offender.name]) if not contains(offender.address, offender.name)

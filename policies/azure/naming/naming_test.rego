@@ -9,7 +9,7 @@ _change(tf_type, after) := {
 	"address": sprintf("%s.this", [tf_type]),
 	"mode": "managed",
 	"type": tf_type,
-	"change": {"after": after},
+	"change": {"actions": ["create"], "after": after},
 }
 
 _plan(tf_type, name) := {"resource_changes": [_change(tf_type, {"name": name})]}
@@ -30,7 +30,11 @@ test_every_example_raises_no_warning if {
 
 test_every_type_warns_on_a_bad_name if {
 	bad := {tf_type: _bad | some tf_type, _ in standard.azurerm_types}
-	count(warn) == count(standard.azurerm_types) with input as _every_type(bad)
+	messages := warn with input as _every_type(bad)
+	every tf_type, _ in standard.azurerm_types {
+		some message in messages
+		regex.match(sprintf(`[ ,]%s\.this \(`, [tf_type]), message)
+	}
 }
 
 test_storage_account if {
@@ -126,15 +130,38 @@ test_a_data_source if {
 	count(warn) == 0 with input as {"resource_changes": [read]}
 }
 
-test_the_message_says_what_is_expected if {
-	warn == {concat("", [
-		`naming (info): azurerm_storage_account.this name "badname" does not follow the convention for `,
-		"Storage Account: sa${infix}${outfix}${suffix}${numbering}, 3-24 characters, for example saldouksprd001",
-	])} with input as _plan("azurerm_storage_account", "badname")
+test_the_message_says_what_is_wrong if {
+	warn == {"naming (info): Storage Account name does not start with sa, such as saldouksprd001: azurerm_storage_account.this (badname)"} with input as _plan("azurerm_storage_account", "badname")
+	warn == {"naming (info): names no stage (poc, mvp, dev, tst, stg, uat, ppd or prd): azurerm_resource_group.this (rg-ldo-uks-live-001)"} with input as _plan("azurerm_resource_group", "rg-ldo-uks-live-001")
 }
 
-test_the_message_lists_every_rule_for_the_type if {
-	some message in warn with input as _plan("azurerm_lb", "badname")
-	contains(message, "Load Balancer (External): lbe-")
-	contains(message, "; or Load Balancer (Internal): lbi-")
+test_one_warning_covers_what_is_wrong_in_the_same_way if {
+	warn == {"naming (info): Key Vault name does not start with kv-, such as kv-ldo-uks-prd-001: azurerm_key_vault.a (vault-a), azurerm_key_vault.b (vault-b)"} with input as {"resource_changes": [
+		object.union(_change("azurerm_key_vault", {"name": "vault-a"}), {"address": "azurerm_key_vault.a"}),
+		object.union(_change("azurerm_key_vault", {"name": "vault-b"}), {"address": "azurerm_key_vault.b"}),
+	]}
+}
+
+# A resource that already exists cannot take another name without being replaced.
+test_a_resource_that_exists if {
+	kept := object.union(_change("azurerm_storage_account", {"name": "badname"}), {"change": {"actions": ["update"], "after": {"name": "badname"}}})
+	count(warn) == 0 with input as {"resource_changes": [kept]}
+	replaced := object.union(_change("azurerm_storage_account", {"name": "badname"}), {"change": {"actions": ["delete", "create"], "after": {"name": "badname"}}})
+	count(warn) == 1 with input as {"resource_changes": [replaced]}
+}
+
+# Azure looks for these by a name it chose itself.
+test_names_that_azure_prescribes if {
+	count(warn) == 0 with input as _plan("azurerm_private_dns_zone", "privatelink.vaultcore.azure.net")
+	count(warn) == 0 with input as _plan("azurerm_subnet", "AzureBastionSubnet")
+	count(warn) == 0 with input as _azapi("Microsoft.Network/virtualNetworks/subnets@2024-05-01", "GatewaySubnet")
+	count(warn) == 1 with input as _plan("azurerm_subnet", "BastionSubnet")
+}
+
+_site(kind, name) := {"resource_changes": [_change("azapi_resource", {"name": name, "type": "Microsoft.Web/sites@2024-04-01", "body": {"kind": kind}})]}
+
+# One ARM type makes web apps, function apps and logic apps, and its kind tells them apart.
+test_a_site_is_named_by_its_kind if {
+	count(warn) == 1 with input as _site("functionapp,workflowapp", "func-ldo-uks-prd-001")
+	count(warn) == 0 with input as _site("functionapp,linux", "func-ldo-uks-prd-001")
 }

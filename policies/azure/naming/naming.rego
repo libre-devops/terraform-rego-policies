@@ -10,6 +10,8 @@ package libredevops.naming
 import data.lib.naming
 import rego.v1
 
-warn contains naming.message(offender) if {
-	some offender in naming.offenders(input.resource_changes)
+# One warning for each way of being wrong, with every resource it is true of.
+warn contains msg if {
+	some words, names in naming.groups(naming.offenders(input.resource_changes))
+	msg := sprintf("naming (info): %s: %s", [words, concat(", ", names)])
 }

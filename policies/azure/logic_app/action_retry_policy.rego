@@ -1,30 +1,39 @@
 # METADATA
-# title: Logic App external call retry policy
+# title: Logic App external calls say how to retry
 # description: >-
-#   Every external call in a workflow (an action of type Http or ApiConnection, at any nesting depth)
-#   must set an explicit retryPolicy, an exponential retry for idempotent calls or type none for the
-#   ones that must not repeat, never the silent default, per the Libre DevOps Logic App standard.
-#   Checked by decoding the action_custom body and walking it. Informational (warn): visible in the
-#   report but it does not fail the build.
+#   Every call out of a workflow (Http, ApiConnection and their webhooks, triggers included, at any
+#   depth) sets a retryPolicy: an exponential retry, or type none for a call that must not repeat,
+#   never the silent default, per the Libre DevOps Logic App standard. Informational (warn): visible
+#   in the report but it does not fail the build.
 package libredevops.logicapp.action_retry_policy
 
-import data.lib.logicapp
+import data.lib.logic_app
+import data.lib.plan
 import rego.v1
 
-external_types := {"http", "apiconnection"}
+# Where a call keeps its retryPolicy. A webhook keeps it with the subscription; an ApiConnectionWebhook
+# trigger is the exception and keeps it in its inputs.
+places := {
+	"http": [["inputs"]],
+	"apiconnection": [["inputs"]],
+	"httpwebhook": [["inputs", "subscribe"]],
+	"apiconnectionwebhook": [["inputs", "subscribe"], ["inputs"]],
+}
+
+says_how(part) if {
+	some place in places[lower(part.body.type)]
+	is_string(object.get(part.body, array.concat(place, ["retryPolicy", "type"]), null))
+}
 
 warn contains msg if {
-	some rc in logicapp.managed(input.resource_changes, "azurerm_logic_app_action_custom")
-	body := logicapp.decoded_body(rc.change.after)
-	some action in logicapp.actions(body)
-	_is_external(action)
-	not _has_retry(action)
-	msg := sprintf("logic app standard (info): %s has an external call (type %q) with no explicit retryPolicy; set an exponential retry or type none", [rc.address, action.type])
+	some part in logic_app.parts
+	kept_in := places[lower(part.body.type)]
+	not says_how(part)
+	where := concat(" or ", [concat(".", place) | some place in kept_in])
+	msg := sprintf("logic app standard (info): %s: %q calls out (%s) without a retryPolicy; set one in its %s, or type none when a second call would do harm", [part.address, part.name, part.body.type, where])
 }
 
-_is_external(action) if {
-	is_string(action.type)
-	lower(action.type) in external_types
+warn contains msg if {
+	some action in plan.resources({"azurerm_logic_app_action_http"})
+	msg := sprintf("logic app standard (info): %s cannot carry a retryPolicy; write the action as azurerm_logic_app_action_custom", [action.address])
 }
-
-_has_retry(action) if action.inputs.retryPolicy
