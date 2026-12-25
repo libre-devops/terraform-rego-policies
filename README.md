@@ -68,7 +68,7 @@ with the anchored pattern, length range and azurerm types of each resource, and
 [`lib/naming_standard.rego`](./policies/lib/naming_standard.rego) from a snapshot in
 [`standards/`](./standards). CI fails if the rules differ from the snapshot.
 
-- A name must match its resource's pattern (a 2-4 letter infix, a 2-3 letter region code, an
+- A name must match its resource's pattern (a 2-4 letter infix, a region code such as `uks` or `eus2`, an
   approved environment stage, an optional short qualifier and an optional three-digit number) and
   its length range.
 - Only resources that the plan creates are checked. One that exists cannot take another name without

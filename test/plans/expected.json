@@ -131,13 +131,10 @@
     "azurerm_management_group.platform": [
       "naming"
     ],
-    "azurerm_private_dns_zone.z10": [
-      "naming"
-    ],
     "azurerm_storage_account.unknown_name": [
       "storage_public_blob_access"
     ],
-    "azurerm_user_assigned_identity.from_logic_app_standard_page": [
+    "azurerm_subscription.sub": [
       "naming"
     ]
   },
@@ -395,10 +392,7 @@
     "azurerm_management_group.platform": [
       "naming"
     ],
-    "azurerm_private_dns_zone.z10": [
-      "naming"
-    ],
-    "azurerm_user_assigned_identity.from_logic_app_standard_page": [
+    "azurerm_subscription.sub": [
       "naming"
     ]
   },
