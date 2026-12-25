@@ -66,7 +66,10 @@ declaration(rc) := concat(".", array.concat(module, [rc.type, rc.name])) if {
 	]
 }
 
-configuration[address] := resource if {
+# configuration holds what every resource declares, by the address of its declaration. It is put
+# together once: a rule with the address in its head would read the whole configuration again for
+# each resource. object.union_n never stops on two entries with one address.
+configuration := object.union_n([{address: resource} |
 	walk(input.configuration.root_module, [path, resource])
 	path[count(path) - 2] == "resources"
 
@@ -74,4 +77,4 @@ configuration[address] := resource if {
 	not "expressions" in path
 	modules := [sprintf("module.%s", [path[i + 1]]) | some i, "module_calls" in path]
 	address := concat(".", array.concat(modules, [resource.address]))
-}
+])
