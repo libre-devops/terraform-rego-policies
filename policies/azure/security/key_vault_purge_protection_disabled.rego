@@ -1,16 +1,18 @@
 # METADATA
-# title: Key vault without purge protection
+# title: Key Vault purge protection disabled
 # description: >-
-#   Without purge protection a deleted vault or secret can be permanently purged inside the retention
-#   window, defeating soft delete; production vaults should enable it. Informational (warn): visible
-#   in the report but it does not fail the build.
+#   Without purge protection a deleted vault or secret can be destroyed for good before the retention
+#   period ends. A vault that does not mention it has none. Throwaway test vaults are fine without.
+#   Informational (warn): visible in the report but it does not fail the build.
 package libredevops.security.key_vault_purge_protection_disabled
 
-import data.lib.security
+import data.lib.plan
 import rego.v1
 
+# An argument that is left out reads as null, and Azure then leaves purge protection off.
 warn contains msg if {
-	some rc in security.managed(input.resource_changes, "azurerm_key_vault")
-	rc.change.after.purge_protection_enabled == false
-	msg := sprintf("security (info): %s has purge protection disabled; enable it for vaults holding real material", [rc.address])
+	some vault in plan.resources({"azurerm_key_vault"})
+	not plan.is_unknown(vault, "purge_protection_enabled")
+	not vault.after.purge_protection_enabled == true
+	msg := sprintf("security (info): %s has no purge protection; set purge_protection_enabled = true for vaults holding real material", [vault.address])
 }

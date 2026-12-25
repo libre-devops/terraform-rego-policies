@@ -10,6 +10,14 @@ package libredevops.naming
 import data.lib.naming
 import rego.v1
 
-warn contains naming.message(offender) if {
+# What is wrong with names, and every resource it is true of.
+complaints[words] contains name if {
 	some offender in naming.offenders(input.resource_changes)
+	words := naming.complaint(offender)
+	name := naming.shown(offender)
+}
+
+warn contains msg if {
+	some words, names in complaints
+	msg := sprintf("naming (info): %s: %s", [words, concat(", ", sort(names))])
 }

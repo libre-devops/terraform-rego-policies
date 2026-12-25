@@ -1,26 +1,24 @@
 # METADATA
-# title: Logic App managed identity
+# title: Logic App has a managed identity
 # description: >-
-#   Logic Apps must run as a managed identity (SystemAssigned or UserAssigned) so connections
-#   authenticate as the app, never a user account or a stored secret, per the Libre DevOps Logic App
-#   standard. Informational (warn): visible in the report but it does not fail the build.
+#   A Logic App runs as a managed identity, so that its connections sign in as the app and never as a
+#   person or with a stored secret, per the Libre DevOps Logic App standard. An identity that is known
+#   only after the apply is left alone. Informational (warn): visible in the report but it does not
+#   fail the build.
 package libredevops.logicapp.managed_identity
 
-import data.lib.logicapp
+import data.lib.logic_app
+import data.lib.plan
 import rego.v1
 
-valid_types := {"SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"}
-
 warn contains msg if {
-	some rc in logicapp.logic_apps(input.resource_changes)
-	identities := rc.change.after.identity
-	is_array(identities)
-	not _has_managed_identity(identities)
-	msg := sprintf("logic app standard (info): %s has no managed identity; connections must authenticate as the app, never a user account or stored secret", [rc.address])
+	some app in logic_app.apps
+	not plan.is_unknown(app, "identity")
+	not has_identity(app)
+	msg := sprintf("logic app standard (info): %s has no managed identity; connections must sign in as the app, never as a person or with a stored secret", [app.address])
 }
 
-_has_managed_identity(identities) if {
-	some id in identities
-	is_string(id.type)
-	id.type in valid_types
+has_identity(app) if {
+	some identity in app.after.identity
+	contains(lower(identity.type), "assigned")
 }
