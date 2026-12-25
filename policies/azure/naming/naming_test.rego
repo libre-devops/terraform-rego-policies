@@ -60,6 +60,17 @@ test_infix_is_letters if {
 	count(warn) == 1 with input as _plan("azurerm_key_vault", "kv-ld0-uks-prd-001")
 }
 
+test_region_may_end_in_a_number if {
+	count(warn) == 0 with input as _plan("azurerm_key_vault", "kv-ldo-eus2-prd-001")
+	count(warn) == 0 with input as _plan("azurerm_storage_account", "saldoeus2prd001")
+	count(warn) == 1 with input as _plan("azurerm_key_vault", "kv-ldo-eus22-prd-001")
+}
+
+test_no_hyphens_where_azure_refuses_them if {
+	count(warn) == 0 with input as _plan("azurerm_batch_account", "baldouksprd001")
+	count(warn) == 1 with input as _plan("azurerm_batch_account", "ba-ldo-uks-prd-001")
+}
+
 test_length_is_checked if {
 	# dcra-${purpose} matches any purpose, but the name is 3-64 characters.
 	association := "azurerm_monitor_data_collection_rule_association"
